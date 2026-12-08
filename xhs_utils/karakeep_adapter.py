@@ -32,7 +32,8 @@ def _video_url_from_stream(stream):
     if not isinstance(stream, dict):
         return ""
 
-    for codec in ("h264", "h265", "h266", "av1"):
+    # Web responses also use EF4 for H.264 and EF5 for H.265.
+    for codec in ("h264", "EF4", "h265", "EF5", "h266", "av1"):
         streams = stream.get(codec)
         if not isinstance(streams, list):
             continue
@@ -41,6 +42,11 @@ def _video_url_from_stream(stream):
                 url = _first_text(item.get("master_url"), item.get("url"))
                 if url:
                     return url
+                backup_urls = item.get("backup_urls")
+                if isinstance(backup_urls, list):
+                    for backup in backup_urls:
+                        if isinstance(backup, str) and backup.strip():
+                            return backup.strip()
     return ""
 
 
@@ -123,13 +129,10 @@ def _published_at(note, card):
 
 def _video_url_from_raw(card):
     video_info = card.get("video") if isinstance(card.get("video"), dict) else {}
-    streams = video_info.get("media", {}).get("stream", {}).get("h264", [])
-    if isinstance(streams, list):
-        for stream in streams:
-            if isinstance(stream, dict):
-                url = _first_text(stream.get("master_url"), stream.get("url"))
-                if url:
-                    return url
+    media = video_info.get("media")
+    url = _video_url_from_stream(media.get("stream") if isinstance(media, dict) else None)
+    if url:
+        return url
 
     consumer = video_info.get("consumer") if isinstance(video_info.get("consumer"), dict) else {}
     origin_key = _first_text(consumer.get("origin_video_key"))

@@ -43,6 +43,9 @@ class FakePcApi:
 
 
 class FakeVideoPcApi:
+    def __init__(self, codec="h264"):
+        self.codec = codec
+
     def get_note_info(self, url, cookies):
         return True, "success", {
             "data": {
@@ -76,7 +79,7 @@ class FakeVideoPcApi:
                             "video": {
                                 "media": {
                                     "stream": {
-                                        "h264": [
+                                        self.codec: [
                                             {"master_url": "https://example.test/video.mp4"},
                                         ]
                                     }
@@ -279,7 +282,7 @@ class ServerApiTest(unittest.TestCase):
     def test_download_endpoint_writes_media_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch.dict(os.environ, {"XHS_COOKIE": "a1=test", "XHS_DOWNLOAD_DIR": temp_dir}, clear=True):
-                with patch.object(server, "get_pc_api", return_value=FakeVideoPcApi()):
+                with patch.object(server, "get_pc_api", return_value=FakeVideoPcApi("EF4")):
                     with patch("server.download_media_url") as download_media_url:
                         download_media_url.side_effect = lambda url, path: path.write_bytes(url.encode("utf-8"))
 

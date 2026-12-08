@@ -4,6 +4,25 @@ from xhs_utils.karakeep_adapter import adapt_note_for_karakeep
 
 
 class KarakeepAdapterTest(unittest.TestCase):
+    def test_selects_mapped_video_codecs_in_compatibility_order(self):
+        h264 = "https://example.test/h264.mp4"
+        h265 = "https://example.test/h265.mp4"
+        cases = [
+            ({"EF5": [{"master_url": h265}], "EF4": [{"master_url": h264}]}, h264),
+            ({"EF4": [], "EF5": [{"backup_urls": [h265]}]}, h265),
+            ({"h265": [{"master_url": h265}], "h264": [{"master_url": h264}]}, h264),
+        ]
+        for streams, expected in cases:
+            with self.subTest(codecs=list(streams)):
+                note = adapt_note_for_karakeep({
+                    "id": "video-note",
+                    "note_card": {
+                        "type": "video",
+                        "video": {"media": {"stream": streams}},
+                    },
+                })
+                self.assertEqual([video["url"] for video in note["videos"]], [expected])
+
     def test_adapts_handled_spider_note_to_karakeep_shape(self):
         spider_note = {
             "note_type": "视频",
@@ -170,7 +189,7 @@ class KarakeepAdapterTest(unittest.TestCase):
                         "live_photo": True,
                         "url_default": "https://example.test/live-cover!nd_dft_wlteh_webp_3",
                         "stream": {
-                            "h264": [
+                            "EF4": [
                                 {"master_url": "https://example.test/live.mp4"},
                             ]
                         },
